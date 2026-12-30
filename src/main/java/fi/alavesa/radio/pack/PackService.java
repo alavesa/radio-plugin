@@ -102,6 +102,7 @@ public final class PackService implements Listener {
     }
 
     public void stop() {
+        PackCombinerHook.unregister("Radio");
         if (http != null) http.stop();
         http = null;
         if (samePort != null) samePort.uninstall();
@@ -180,6 +181,8 @@ public final class PackService implements Listener {
                     : PackBuilder.fromJar(pluginJar, extra);
             Files.createDirectories(dataFolder);
             Files.write(dataFolder.resolve("radio-pack.zip"), built.zip());
+            PackCombinerHook.register("Radio", dataFolder.resolve("radio-pack.zip"), 330);
+            PackCombinerHook.updated("Radio", true);
             log.info("Radio pack: " + built.files() + " files, " + built.zip().length / 1024 + " KB, sha1 " + built.sha1()
                     + ", text shader: " + shader
                     + (folder != null && Files.isDirectory(folder) ? " (from " + folder + ")" : ""));
@@ -202,7 +205,9 @@ public final class PackService implements Listener {
             }
             effective = samePort != null ? "same-port" : "http";
         }
-        if (delivery().equals("http")) {
+        if (delivery().equals("http") && PackCombinerHook.present()) {
+            log.info("PackCombiner is installed: Radio opens no pack port of its own (pack.http.port stays closed).");
+        } else if (delivery().equals("http")) {
             try {
                 if (http == null) http = new PackHttpServer(cfg.packHttpBind, cfg.packHttpPort);
                 http.serve(built.zip(), built.sha1());
@@ -315,6 +320,7 @@ public final class PackService implements Listener {
 
     public void send(Player p) {
         if (built == null || cfg.packDelivery.equals("none") || !p.isOnline()) return;
+        if (PackCombinerHook.handlingDelivery()) return;   // PackCombiner sends the one combined pack; checked at send time so a failed combiner falls back to this
         URI uri = uri(p);
         if (uri == null) return;
         sentAt.put(p.getUniqueId(), Bukkit.getCurrentTick());

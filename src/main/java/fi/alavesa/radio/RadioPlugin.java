@@ -77,6 +77,7 @@ public final class RadioPlugin extends JavaPlugin implements Listener {
         var pm = getServer().getPluginManager();
         pm.registerEvents(this, this);
         pm.registerEvents(pack, this);
+        fi.alavesa.radio.pack.PackCombinerHook.bridgeStatus(this, fi.alavesa.radio.pack.PackService.PACK_ID);
         pm.registerEvents(hud, this);
         pm.registerEvents(new fi.alavesa.radio.item.TabKeys(this), this);
         pm.registerEvents(itemListener, this);
